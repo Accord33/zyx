@@ -390,7 +390,7 @@ export const ja: Record<StringKey, string> = {
   "home.section.recommended": "あなたへのおすすめ",
   "home.section.playlistPicks": "おすすめプレイリスト",
   "home.liked": "お気に入りの曲",
-  "home.createPlaylist": "プレイリストを作成",
+  "home.createPlaylist": "プレイリスト作成",
   "home.newPlaylistName": "新しいプレイリスト{n}",
   "home.recentEmpty": "曲を再生すると、ここに表示されます。",
   "home.range.week": "週",

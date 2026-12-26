@@ -162,7 +162,7 @@ export function MuseumScreen() {
             {glassBtn('chevron-back', t('common.back'), goBack)}
             <View style={{ flex: 1 }}>
               <Text style={[{ color: text, fontSize: 22, fontWeight: '800', letterSpacing: 0.2 }, df]}>{t('museum.title')}</Text>
-              <Text style={{ color: textSecondary, fontSize: 13 }}>{`${monthLabel} ${ym.y}`}</Text>
+              <Text style={{ color: textSecondary, fontSize: 13 }}>{theme.language === 'ja' ? `${ym.y}年${monthLabel}` : `${monthLabel} ${ym.y}`}</Text>
             </View>
             {glassBtn('qr-code-outline', t('profile.myQr'), openMyQr)}
           </View>
