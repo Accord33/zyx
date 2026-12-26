@@ -39,11 +39,16 @@ for d, dirs, names in os.walk(stage + "/ios"):
 print(f"paths rewritten: {files} files, {links} links")
 PY
 echo 'export NODE_BINARY=/opt/homebrew/bin/node' > "$tmp/ios/.xcode.env.local"
-COPYFILE_DISABLE=1 tar --exclude ./.git --exclude ./ios --exclude .DerivedData \
-  --exclude './node_modules/react-native-skia-android' --exclude './node_modules/react-native-skia-apple-tvos' \
-  --exclude './node_modules/react-native-skia-apple-macos' \
-  --exclude './node_modules/@shopify/react-native-skia/libs/tvos' --exclude './node_modules/@shopify/react-native-skia/libs/macos' \
+rest=()
+while IFS= read -r f; do rest+=("$f"); done < <(ls -A | grep -vxE 'ios|\.git|\.expo')
+COPYFILE_DISABLE=1 tar --exclude .DerivedData --exclude 'node_modules/react-native-skia-android' \
+  --exclude 'node_modules/react-native-skia-apple-tvos' --exclude 'node_modules/react-native-skia-apple-macos' \
+  --exclude 'node_modules/@shopify/react-native-skia/libs/tvos' --exclude 'node_modules/@shopify/react-native-skia/libs/macos' \
   --exclude 'ios/Pods/*-artifacts/*-debug.tar.gz' \
-  -czf "$tmp/src.tgz" . -C "$tmp" ios
+  -czf "$tmp/src.tgz" "${rest[@]}" -C "$tmp" ios
+tar -tzf "$tmp/src.tgz" > "$tmp/list"
+for f in ios/Zyx.xcworkspace/contents.xcworkspacedata ios/Pods/Pods.xcodeproj/project.pbxproj node_modules/expo/package.json App.tsx; do
+  grep -qx "$f" "$tmp/list" || { echo "missing from the archive: $f" >&2; exit 1; }
+done
 du -h "$tmp/src.tgz"
 curl -fsS -H 'X-Ios-Build: 1' -H 'Content-Type: application/gzip' -X POST -T "$tmp/src.tgz" "$URL/api/upload/zyx"
