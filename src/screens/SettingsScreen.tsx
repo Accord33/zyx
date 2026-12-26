@@ -22,7 +22,6 @@ import { LANGUAGES, useT } from '../i18n';
 import { useNav } from '../nav/Nav';
 import { signOut, useSession } from '../data/auth';
 import { setHistoryPaused, useHistoryPaused } from '../data/historyPause';
-import { setCrashReports, useCrashReports } from '../data/crashReports';
 import { FrostFill } from '../components/kit/FrostFill';
 import { GlassFill, glassShadow, solidShadow } from '../components/Glass';
 import { useRenderProbe } from '../components/JankMonitor';
@@ -123,7 +122,6 @@ export function SettingsScreen({ asPage = false }: { asPage?: boolean }) {
   const profile = useProfile();
   const [editOpen, setEditOpen] = React.useState(false);
   const syncErr = useProfileSyncError();
-  const crashReports = useCrashReports();
   const historyOff = useHistoryPaused();
   const isAdmin = useIsAdmin();
   const enter = useRotateEnter();
@@ -237,8 +235,6 @@ export function SettingsScreen({ asPage = false }: { asPage?: boolean }) {
     <Group label={t('settings.group.privacy')} color={GROUP_COLORS.lime}>
       {/* Profile: let others see the song I'm playing (on by default) */}
       <Row first left={<IconTile name="radio" />} title={t('settings.showListening')} hint={t('settings.showListeningHint')} right={<Toggle value={showListening} onChange={setShowListening} />} />
-      {/* Crash reports (on by default): crash + black-box log go to the developer automatically */}
-      <Row left={<IconTile name="bug" />} title={t('settings.crashReports')} hint={t('settings.crashReportsHint')} right={<Toggle value={crashReports} onChange={setCrashReports} />} />
     </Group>
   );
 

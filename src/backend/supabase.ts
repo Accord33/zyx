@@ -1,28 +1,23 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createClient } from '@supabase/supabase-js';
-import { AppState, Platform } from 'react-native';
+import { Platform } from 'react-native';
 
-// Kết nối tới server Supabase của ZYX (project "zyx", Singapore).
-// URL và publishable key là thông tin CÔNG KHAI (đóng gói sẵn trong app, ai tải app cũng xem được):
-// dữ liệu được bảo vệ bằng quy tắc phân quyền (Row Level Security) trong database, không phải bằng việc giấu key.
-// TUYỆT ĐỐI không để secret key / service_role key ở đây.
-const SUPABASE_URL = 'https://ykekybcmliysyvqfyytx.supabase.co';
-const SUPABASE_KEY = 'sb_publishable_WsvPSq1B93IpX_wMdnXKyA_ZiQ2vkqT';
+// Personal build: no ZYX server. The client is kept so the screens that use it still load, but nothing leaves the phone:
+// every request is answered here with an error (400: the library does not retry it), and live channels never connect.
+const offlineFetch = (async () =>
+  new Response(JSON.stringify({ code: 'offline', message: 'Network request failed (no server in this build)' }), {
+    status: 400,
+    headers: { 'Content-Type': 'application/json' },
+  })) as typeof fetch;
 
-export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY, {
+export const supabase = createClient('https://disabled.invalid', 'disabled', {
+  global: { fetch: offlineFetch },
   auth: {
-    storage: Platform.OS === 'web' ? undefined : AsyncStorage, // nhớ phiên đăng nhập trong máy
-    autoRefreshToken: true,
+    storage: Platform.OS === 'web' ? undefined : AsyncStorage,
+    autoRefreshToken: false,
     persistSession: true,
     detectSessionInUrl: false,
-    flowType: 'pkce', // đăng nhập Google qua trình duyệt: server trả về mã, app đổi mã lấy phiên (an toàn hơn)
+    flowType: 'pkce',
   },
 });
-
-// Chỉ tự gia hạn phiên đăng nhập khi app đang mở trên màn hình (đỡ tốn pin, đúng hướng dẫn của Supabase cho React Native)
-if (Platform.OS !== 'web') {
-  AppState.addEventListener('change', (s) => {
-    if (s === 'active') supabase.auth.startAutoRefresh();
-    else supabase.auth.stopAutoRefresh();
-  });
-}
+supabase.realtime.connect = () => {};
