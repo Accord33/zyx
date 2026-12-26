@@ -517,7 +517,7 @@ export function RegionPicker({ open, anchor, region, onPick, onClose }: {
   if (!mounted || !anchor) return null;
   const { text, textSecondary, surface, border, accent, onAccent } = theme.colors;
   const pop = popMode.on;
-  const list = REGIONS.filter((k) => !q.trim() || fold(regionLabel(t, k)).includes(fold(q.trim())) || k.toLowerCase().includes(fold(q.trim())));
+  const list = REGIONS.filter((k) => !q.trim() || fold(regionLabel(t, k, theme.language)).includes(fold(q.trim())) || k.toLowerCase().includes(fold(q.trim())));
   const left = Math.min(Math.max(12, anchor.x), win.width - W - 12);
   return (
     <Modal name="HomeScreen" visible transparent animationType="none" statusBarTranslucent supportedOrientations={['portrait', 'landscape-left', 'landscape-right']} onRequestClose={onClose}>
@@ -556,7 +556,7 @@ export function RegionPicker({ open, anchor, region, onPick, onClose }: {
                 style={[styles.regionRow, on && { backgroundColor: accent }, on && pop && { borderWidth: 2, borderColor: theme.colors.border }]}
               >
                 <Text style={{ fontSize: 20 }}>{REGION_FLAG[k]}</Text>
-                <Text style={{ flex: 1, color: on ? onAccent : text, fontSize: 15, fontWeight: on ? '800' : '600' }}>{regionLabel(t, k)}</Text>
+                <Text style={{ flex: 1, color: on ? onAccent : text, fontSize: 15, fontWeight: on ? '800' : '600' }}>{regionLabel(t, k, theme.language)}</Text>
                 {on && <Ionicons name="checkmark" size={18} color={onAccent} />}
               </Tap>
             );
@@ -604,7 +604,7 @@ function Trending() {
       {r.status === 'error' && <Failed onRetry={r.retry} />}
       {r.status === 'done' && !data && (
         <Text style={{ color: theme.colors.textSecondary, fontSize: 14 }}>
-          {t('home.trendingNone', { range: t(range === 'month' ? 'home.rangeWord.month' : 'home.rangeWord.year'), region: regionLabel(t, region) })}
+          {t('home.trendingNone', { range: t(range === 'month' ? 'home.rangeWord.month' : 'home.rangeWord.year'), region: regionLabel(t, region, theme.language) })}
         </Text>
       )}
       {data && (

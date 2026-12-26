@@ -319,7 +319,7 @@ function RegionButton() {
         kind="button"
         radius={21}
         shadow="fill"
-        accessibilityLabel={regionLabel(t, region)}
+        accessibilityLabel={regionLabel(t, region, theme.language)}
         onPress={() =>
           open
             ? setOpen(false)

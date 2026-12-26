@@ -54,6 +54,7 @@ import { useFrame } from '../components/layout';
 import { useSongMenu } from '../components/useSongMenu';
 import { useNav } from '../nav/Nav';
 import { useT } from '../i18n';
+import { langKey } from '../i18n/contentLang';
 import { useDisplayFont } from '../theme/fonts';
 import { popEdge } from '../theme/pop';
 
@@ -73,16 +74,18 @@ const fmtLong = (sec: number) => {
 const KINDS: SearchKind[] = ['all', 'song', 'album', 'artist', 'youtube'];
 
 // Thể loại & tâm trạng thật của YouTube Music (lưu lại trên máy, mỗi ngày làm mới một lần)
-const GENRES_KEY = 'genres:v1';
+const genresKey = () => langKey('genres:v1');
 const GENRES_TTL = 24 * 3600 * 1000;
 function useGenres() {
-  const [groups, setGroups] = useState<GenreGroup[] | null>(() => cacheGet<GenreGroup[]>(GENRES_KEY)?.value ?? null);
+  const key = genresKey();
+  const [groups, setGroups] = useState<GenreGroup[] | null>(() => cacheGet<GenreGroup[]>(key)?.value ?? null);
   const [failed, setFailed] = useState(false);
   const [again, setAgain] = useState(0);
   useBackOnline(failed, () => setAgain((n) => n + 1));
   useEffect(() => {
     if (!musicSupported) return setFailed(true);
-    const c = cacheGet<GenreGroup[]>(GENRES_KEY);
+    const c = cacheGet<GenreGroup[]>(key);
+    if (c) setGroups(c.value);
     if (c && Date.now() - c.at < GENRES_TTL) return;
     let dead = false;
     ytmusic()
@@ -91,7 +94,7 @@ function useGenres() {
         if (dead) return;
         setGroups(g);
         setFailed(false);
-        cacheSet(GENRES_KEY, g);
+        cacheSet(key, g);
       })
       .catch((e) => {
         console.warn('[genres]', e);
@@ -100,7 +103,7 @@ function useGenres() {
     return () => {
       dead = true;
     };
-  }, [again]);
+  }, [again, key]);
   // Tải sẵn trang của vài thể loại đầu mỗi nhóm (chạy ngầm, từng cái một) để bấm vào là hiện ngay
   useEffect(() => {
     if (!groups) return;
@@ -137,9 +140,9 @@ function cached<T>(cache: Map<string, Promise<T>>, key: string, load: () => Prom
 }
 
 const norm = (q: string) => q.trim().toLowerCase();
-const getSuggest = (q: string) => cached(suggestCache, norm(q), () => ytmusic().getSuggestions(q.trim()));
+const getSuggest = (q: string) => cached(suggestCache, langKey(norm(q)), () => ytmusic().getSuggestions(q.trim()));
 // Kết quả theo loại (Tất cả / Bài hát / Album / Nghệ sĩ), lưu riêng từng loại
-const getResults = (q: string, kind: SearchKind) => cached(searchCache, `${kind}:${norm(q)}`, () => ytmusic().searchMusic(q.trim(), kind));
+const getResults = (q: string, kind: SearchKind) => cached(searchCache, langKey(`${kind}:${norm(q)}`), () => ytmusic().searchMusic(q.trim(), kind));
 
 // Tạo sẵn phiên YouTube khi mở tab Tìm kiếm (không làm lúc mở app nữa: nạp youtubei.js làm luồng JS bận ~1 giây,
 // trong lúc đó dock không bấm được). Mở tab Tìm kiếm là sắp gõ, nên tạo phiên lúc này vẫn kịp cho lần tìm đầu.

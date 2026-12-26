@@ -16,7 +16,7 @@ import { SmartImage } from '../components/Cover';
 import { useSongMenu } from '../components/useSongMenu';
 import { ArtistPage as ArtistNavPage, useNav } from '../nav/Nav';
 import { useAnimatedBack, useEntered } from '../nav/SwipeBack';
-import { useT } from '../i18n';
+import { LOCALES, useT } from '../i18n';
 import { musicSupported, toTrack, ytmusic } from '../music/lazy';
 import type { ArtistPage, Card } from '../music/ytmusic';
 import { getArtistListening, isSaved, PlayContext, setSaved, useDbVersion } from '../data/db';
@@ -140,14 +140,14 @@ export function ArtistScreen({ page }: { page: ArtistNavPage }) {
   const shelfKind = (title: string, cards: Card[]): 'albums' | 'singles' | 'videos' | 'artists' | 'other' => {
     if (cards.some((c) => c.kind === 'artist')) return 'artists';
     if (cards.some((c) => c.kind === 'video')) return 'videos';
-    if (/single|đĩa đơn|ep\b/i.test(title)) return 'singles';
+    if (/single|đĩa đơn|シングル|ep\b/i.test(title)) return 'singles';
     if (cards.some((c) => c.kind === 'album')) return 'albums';
     return 'other';
   };
   // Cartoon: the bar is there before the name on the page slides under the back button
   const toonBar = skinMode.id === 'cartoon' ? [HERO_FLAT - pad.top - 76, HERO_FLAT - pad.top - 40] : [HERO_H - 160, HERO_H - 80];
   const barStyle = useAnimatedStyle(() => ({ opacity: interpolate(scrollY.value, toonBar, [0, 1], 'clamp') }));
-  const lastDay = (at: number) => new Date(at).toLocaleDateString(undefined, { weekday: 'long' });
+  const lastDay = (at: number) => new Date(at).toLocaleDateString(LOCALES[theme.language], { weekday: 'long' });
   const ink = popMode.ink;
 
   // Pieces shared by the upright page and the sideways one (10/12). onPhoto: the buttons sit on the artist photo

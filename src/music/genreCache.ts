@@ -1,6 +1,7 @@
 import { PixelRatio } from 'react-native';
 import { cacheGet, cacheSet } from '../data/db';
 import { prefetchThumbs } from '../components/Cover';
+import { langKey } from '../i18n/contentLang';
 import { ytmusic } from './lazy';
 import type { Shelf } from './ytmusic';
 
@@ -12,31 +13,32 @@ export const GENRE_CARD = 150;
 const TTL = 12 * 3600 * 1000;
 const mem = new Map<string, Shelf[]>();
 const inflight = new Map<string, Promise<Shelf[]>>();
-const key = (params: string) => `genre:${params}`;
+const key = (params: string) => langKey(`genre:${params}`);
 
 export function cachedGenre(params: string): { shelves: Shelf[]; fresh: boolean } | null {
-  const m = mem.get(params);
+  const m = mem.get(key(params));
   if (m) return { shelves: m, fresh: true };
   const d = cacheGet<Shelf[]>(key(params));
   if (!d) return null;
-  mem.set(params, d.value);
+  mem.set(key(params), d.value);
   return { shelves: d.value, fresh: Date.now() - d.at < TTL };
 }
 
 export function loadGenre(params: string): Promise<Shelf[]> {
-  const running = inflight.get(params);
+  const k = key(params); // the language now, not when the answer comes
+  const running = inflight.get(k);
   if (running) return running;
   const p = ytmusic()
     .getGenre(params)
     .then((s) => {
-      mem.set(params, s);
-      cacheSet(key(params), s);
+      mem.set(k, s);
+      cacheSet(k, s);
       // Ảnh bìa của 2 kệ đầu (phần nhìn thấy ngay khi mở trang)
       prefetchThumbs(s.slice(0, 2).flatMap((x) => x.cards.slice(0, 6).map((c) => c.thumb)), Math.round(GENRE_CARD * PixelRatio.get()));
       return s;
     })
-    .finally(() => inflight.delete(params));
-  inflight.set(params, p);
+    .finally(() => inflight.delete(k));
+  inflight.set(k, p);
   return p;
 }
 

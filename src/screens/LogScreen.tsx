@@ -14,7 +14,7 @@ import { useTheme } from '../theme/ThemeProvider';
 import { useContentInsets } from '../components/FloatingDock';
 import { useNav } from '../nav/Nav';
 import { useAnimatedBack, useEntered } from '../nav/SwipeBack';
-import { useT } from '../i18n';
+import { LOCALES, useT } from '../i18n';
 import { clearLog, dayOf, logToText, fmtTime, getDayLines, KEEP_DAYS, listLogDays, LogLine, LogTag, useLog, type DayMeta } from '../data/applog';
 import { copyDay, sendDayFile, sendDayToDeveloper } from '../data/logShare';
 import { kvGet, kvSet } from '../data/db';
@@ -87,7 +87,7 @@ export function LogScreen({ day = null }: { day?: string | null }) {
     if (d === today) return t('log.today');
     if (d === dayOf(Date.now() - 86400000)) return t('log.yesterday');
     const [y, m, dd] = d.split('-').map(Number);
-    return new Date(y, m - 1, dd).toLocaleDateString(theme.language === 'vi' ? 'vi-VN' : 'en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+    return new Date(y, m - 1, dd).toLocaleDateString(LOCALES[theme.language], { weekday: 'long', month: 'short', day: 'numeric' });
   };
   // Copy / Send file / Send to developer for one day
   const openSend = (m: DayMeta) =>

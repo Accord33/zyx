@@ -2,13 +2,25 @@
 // Thêm câu mới: thêm vào `vi` trước, TypeScript sẽ báo lỗi cho tới khi `en` cũng có câu đó.
 // {tên} trong câu sẽ được thay bằng giá trị truyền vào, ví dụ t('col.songs', { n: 12 }).
 
-export type Language = 'vi' | 'en';
+export type Language = 'vi' | 'en' | 'ja';
 export const LANGUAGES: { id: Language; label: string }[] = [
   { id: 'vi', label: 'Tiếng Việt' },
   { id: 'en', label: 'English' },
+  { id: 'ja', label: '日本語' },
 ];
 
 export const vi = {
+  "flow.welcome.line1": "YOUR MUSIC",
+  "flow.welcome.line2": "YOUR WAY",
+  "flow.welcome.bubble": "Make it yours.",
+  "flow.welcome.go": "Get started",
+  "flow.lang.title": "Pick your\nlanguage",
+  "flow.lang.sub": "You can change it later in Settings.",
+  "flow.lang.match": "matches your phone",
+  "studio.dark": "Dark",
+  "studio.dotDarkHint": "Dot keeps its own light or dark look, apart from the Default themes",
+  "studio.minimalDarkHint": "Minimal keeps its own light or dark look",
+  "studio.materialDarkHint": "Material keeps its own light or dark look",
   // Tab
   'tab.home': 'Trang chủ',
   'tab.search': 'Tìm kiếm',
@@ -1422,6 +1434,17 @@ export const vi = {
 export type StringKey = keyof typeof vi;
 
 export const en: Record<StringKey, string> = {
+  "flow.welcome.line1": "YOUR MUSIC",
+  "flow.welcome.line2": "YOUR WAY",
+  "flow.welcome.bubble": "Make it yours.",
+  "flow.welcome.go": "Get started",
+  "flow.lang.title": "Pick your\nlanguage",
+  "flow.lang.sub": "You can change it later in Settings.",
+  "flow.lang.match": "matches your phone",
+  "studio.dark": "Dark",
+  "studio.dotDarkHint": "Dot keeps its own light or dark look, apart from the Default themes",
+  "studio.minimalDarkHint": "Minimal keeps its own light or dark look",
+  "studio.materialDarkHint": "Material keeps its own light or dark look",
   'tab.home': 'Home',
   'tab.search': 'Search',
   'tab.library': 'Library',

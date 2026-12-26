@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { loadTrendingSummed, trendingId, loadTrendingWeek } from './trending';
 import { cacheGet, cacheSet } from './db';
+import { langKey } from '../i18n/contentLang';
 import { useBackOnline } from './net';
 import { musicSupported, toTrack, ytmusic } from '../music/lazy';
 import type { TrendingRange, TrendingRegion } from '../theme/types';
@@ -13,7 +14,8 @@ import type { Track } from './mock';
 // ---------------------------------------------------------------------------
 export const TTL = 30 * 60 * 1000;
 const remote = new Map<string, { at: number; p: Promise<any> }>();
-export function once<T>(key: string, load: () => Promise<T>): Promise<T> {
+export function once<T>(id: string, load: () => Promise<T>): Promise<T> {
+  const key = langKey(id);
   const hit = remote.get(key);
   if (hit && Date.now() - hit.at < TTL) return hit.p;
   const p = load();
@@ -28,7 +30,8 @@ export const explore = () => once('explore', () => ytmusic().getExploreShelves()
 // Dùng chung cho các khối tải qua mạng.
 // Có bản đã lưu trong máy thì hiện ngay (như Spotify), rồi tải bản mới chạy ngầm khi bản lưu đã cũ hơn `fresh`.
 // Tải lỗi mà đang có bản lưu thì cứ giữ bản lưu, không báo lỗi.
-export function useRemote<T>(key: string, load: () => Promise<T>, enabled = true, fresh = 60 * 60 * 1000) {
+export function useRemote<T>(id: string, load: () => Promise<T>, enabled = true, fresh = 60 * 60 * 1000) {
+  const key = langKey(id);
   const [state, setState] = useState<{ status: 'loading' | 'done' | 'error'; data?: T }>(() => {
     const disk = cacheGet<T>(`home:${key}`);
     return disk ? { status: 'done', data: disk.value } : { status: 'loading' };
@@ -70,6 +73,7 @@ const RANGE_MATCH: Record<TrendingRange, RegExp> = {
   month: /month|tháng|monthly/i,
   year: /year|năm|yearly|20\d\d/i,
 };
+const JA_NOT_SONGS = /ビデオ|動画|ライブ|パフォーマンス|ショート/;
 export type TrendingData = { title: string; playlistId?: string; songs: Track[]; gathering?: { have: number; need: number } };
 // 09/12: the region is the listener's country. A country without a chart (YouTube Music has one for about 60
 // countries) answers with nothing or an error: the weekly chart then falls back to the global one.
@@ -107,10 +111,12 @@ async function loadTrendingIn(range: TrendingRange, region: TrendingRegion): Pro
   // Chọn đúng bảng BÀI HÁT (trang Charts còn có Top video, Top live performances...): bài hát được cộng điểm, video / live bị trừ
   const score = (c: (typeof lists)[number]) => {
     const txt = `${c.title} ${c.subtitle} ${c.shelf}`;
-    return (/songs?|bài hát/i.test(txt) ? 3 : 0) + (RANGE_MATCH[range].test(txt) ? 1 : 0) - (/video|live|performance|shorts?|trending/i.test(txt) ? 5 : 0);
+    // Japanese: the shelf itself is called ビデオチャート, so only the list's own title counts against it
+    const notSongs = /video|live|performance|shorts?|trending/i.test(txt) || JA_NOT_SONGS.test(c.title);
+    return (/songs?|bài hát|曲/i.test(txt) ? 3 : 0) + (RANGE_MATCH[range].test(txt) ? 1 : 0) - (notSongs ? 5 : 0);
   };
   const best = [...lists].sort((a, b) => score(b) - score(a))[0];
-  const pick = best && score(best) > 0 ? best : lists.find((c) => !/video|live|performance/i.test(`${c.title} ${c.shelf}`));
+  const pick = best && score(best) > 0 ? best : lists.find((c) => !/video|live|performance/i.test(`${c.title} ${c.shelf}`) && !JA_NOT_SONGS.test(c.title));
   if (pick) {
     const col = await ytmusic().getCollection('playlist', pick.id);
     return { title: pick.title, playlistId: pick.id, songs: col.songs.slice(0, 50).map(toTrack) };

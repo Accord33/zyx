@@ -3,6 +3,7 @@
 // on the phone. Stored on this phone only (kv 'user.country').
 import { useSyncExternalStore } from 'react';
 import { kvGet, kvSet } from './db';
+import { COUNTRIES_JA } from '../i18n/countriesJa';
 import { deviceCountry } from '../theme/deviceRegion';
 
 // ISO 3166-1 alpha-2 codes with their English short names
@@ -26,6 +27,8 @@ export const COUNTRIES: { code: string; name: string }[] = RAW.split('|').map((s
 });
 const BY_CODE = new Map(COUNTRIES.map((c) => [c.code, c.name]));
 export const countryName = (code: string) => BY_CODE.get(code) ?? code;
+// The name on screen. countryName stays English: it goes into the searches below
+export const countryLabel = (code: string, lang: string) => (lang === 'ja' ? COUNTRIES_JA[code] : undefined) ?? countryName(code);
 
 // A playlist search that fits a country: Vietnam gets its Vietnamese words, countries where English is the everyday
 // language the plain English ones, any other country the English ones with its name added ("evening unwind music Japan")
@@ -61,4 +64,4 @@ export function useCountry(): string {
 // A Trending region's name for the UI: Global and the three first regions are translated (home.region.*), any other
 // country shows its name from the list above
 export const OLD_REGIONS = ['ZZ', 'VN', 'KR', 'US'];
-export const regionLabel = (t: (k: any) => string, region: string): string => (OLD_REGIONS.includes(region) ? t(`home.region.${region}`) : countryName(region));
+export const regionLabel = (t: (k: any) => string, region: string, lang: string): string => (OLD_REGIONS.includes(region) ? t(`home.region.${region}`) : countryLabel(region, lang));

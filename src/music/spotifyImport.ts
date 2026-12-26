@@ -456,10 +456,10 @@ export async function matchTrack(want: SpotifyTrack): Promise<Track | null> {
   const q = `${want.title.replace(/\s*[([].*?[)\]]/g, '')} ${want.artists[0] ?? ''}`.trim();
   let songs: Song[] = [];
   try {
-    songs = await ytmusic().searchSongs(q);
+    songs = await ytmusic().searchSongs(q, undefined, true);
   } catch {
     try {
-      songs = await ytmusic().searchSongs(q); // one retry: the first search after a while can time out
+      songs = await ytmusic().searchSongs(q, undefined, true); // one retry: the first search after a while can time out
     } catch (e) {
       log('error', `spotify import: search failed for "${q}": ${String(e)}`);
       return null;

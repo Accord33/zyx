@@ -1,3 +1,4 @@
+import { setContentLang } from '../i18n/contentLang';
 import { ACCENTS, isAccentId, isLightBg, type AccentId } from './accents';
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { isLens as isLensLook, migrateMaterial, type GlassMaterial, type LensMaterial } from '../components/glass/materials';
@@ -31,7 +32,7 @@ const EDGES: Edge[] = ['top', 'bottom', 'left', 'right'];
 const TABS: TabId[] = ['home', 'search', 'library', 'live'];
 const SECTIONS: HomeSection[] = ['myPlaylists', 'recent', 'moments', 'trending', 'topArtists', 'recommended', 'playlistPicks']; // saved 'feed' is dropped: it is Home's Community tab now
 const RANGES: TrendingRange[] = ['week', 'month', 'year'];
-const LANGS = ['vi', 'en'] as const;
+const LANGS = ['vi', 'en', 'ja'] as const;
 const BG_TYPES = ['preset', 'image', 'video'] as const;
 const clampN = (v: number, lo: number, hi: number, d: number) => (Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : d);
 
@@ -417,6 +418,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, []);
   const coverTint = themeUsesCover(theme) ? rawTint : null;
   const styleSeen = useRef(theme.style);
+  setContentLang(theme.language); // before any screen below asks YouTube Music for something
   const value = useMemo<ThemeContextValue>(() => {
     const patchMini = (patch: Partial<Theme['miniPlayer']>) =>
       setThemeState((t) => ({ ...t, miniPlayer: { ...t.miniPlayer, ...patch } }));

@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "ZYX uses the camera to scan friends' QR codes and take profile photos.",
+    "NSPhotoLibraryUsageDescription": "ZYX uses your photos to pick a profile photo and a cover image."
+  }
+}

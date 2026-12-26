@@ -1,11 +1,14 @@
 import { useMemo } from 'react';
 import { useTheme } from '../theme/ThemeProvider';
+import { ja } from './ja';
 import { en, Language, StringKey, vi } from './strings';
 
 export type { Language, StringKey } from './strings';
 export { LANGUAGES } from './strings';
 
-const TABLES: Record<Language, Record<StringKey, string>> = { vi, en };
+const TABLES: Record<Language, Record<StringKey, string>> = { vi, en, ja };
+// For dates and numbers
+export const LOCALES: Record<Language, string> = { vi: 'vi-VN', en: 'en-US', ja: 'ja-JP' };
 
 export type Translate = (key: StringKey, vars?: Record<string, string | number>) => string;
 

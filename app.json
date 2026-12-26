@@ -1,6 +1,11 @@
 {
   "expo": {
     "name": "Zyx",
+    "locales": {
+      "en": "./assets/locales/en.json",
+      "ja": "./assets/locales/ja.json",
+      "vi": "./assets/locales/vi.json"
+    },
     "slug": "zyx",
     "version": "1.5.0",
     "orientation": "default",

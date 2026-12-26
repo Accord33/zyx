@@ -5,7 +5,8 @@ import { FlatList, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from './T';
 import { Ionicons } from '@expo/vector-icons';
 import { useT } from '../i18n';
-import { COUNTRIES, countryPicked, setCountry, useCountry } from '../data/country';
+import { useTheme } from '../theme/ThemeProvider';
+import { COUNTRIES, countryLabel, countryPicked, setCountry, useCountry } from '../data/country';
 import { useScreenSize } from './ScreenSize';
 import { PopButtons, PopRow, PopTitle, PopupSheet, usePopLook } from './kit/Popup';
 
@@ -18,6 +19,7 @@ export function CountryPicker({ visible, onClose }: { visible: boolean; onClose:
 function Picker({ onClose }: { onClose: () => void }) {
   const look = usePopLook();
   const t = useT();
+  const { theme } = useTheme();
   const { height } = useScreenSize();
   const current = useCountry();
   const auto = !countryPicked();
@@ -26,8 +28,8 @@ function Picker({ onClose }: { onClose: () => void }) {
   const all = useMemo(() => [...COUNTRIES].sort((a, b) => Number(b.code === current) - Number(a.code === current)), []); // eslint-disable-line react-hooks/exhaustive-deps
   const list = useMemo(() => {
     const k = fold(q.trim());
-    return k ? all.filter((c) => fold(c.name).includes(k) || c.code.toLowerCase() === k) : all;
-  }, [q, all]);
+    return k ? all.filter((c) => fold(c.name).includes(k) || fold(countryLabel(c.code, theme.language)).includes(k) || c.code.toLowerCase() === k) : all;
+  }, [q, all, theme.language]);
   return (
     <PopupSheet name="CountryPicker" fixed onClose={onClose} head={<PopTitle look={look} title={t('country.title')} sub={t('country.hint')} style={{ paddingTop: 32 }} />}>
       {(close) => (
@@ -44,7 +46,7 @@ function Picker({ onClose }: { onClose: () => void }) {
             initialNumToRender={12}
             style={{ height: Math.round(height * 0.42), flexShrink: 1 }}
             ListEmptyComponent={<Text style={{ color: look.soft, fontSize: 15, padding: 24, textAlign: 'center' }}>{t('country.none')}</Text>}
-            renderItem={({ item }) => <PopRow look={look} label={item.name} on={!auto && item.code === current} value={auto && item.code === current ? t('popup.samePhone') : undefined} onPress={() => (setCountry(item.code), close())} />}
+            renderItem={({ item }) => <PopRow look={look} label={countryLabel(item.code, theme.language)} on={!auto && item.code === current} value={auto && item.code === current ? t('popup.samePhone') : undefined} onPress={() => (setCountry(item.code), close())} />}
           />
           <View style={{ paddingTop: 12 }}>
             <PopButtons look={look} quiet={{ label: t('popup.samePhone'), onPress: () => (setCountry(null), close()) }} main={{ label: t('common.done'), onPress: () => close() }} />

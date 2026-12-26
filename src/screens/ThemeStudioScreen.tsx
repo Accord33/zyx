@@ -229,17 +229,17 @@ export function ThemeStudioScreen() {
         ) : theme.style === 'dot' ? (
           // Dot has its own light / dark and nothing else to pick: no background, no glass, one red accent
           <View style={{ marginTop: 18 }}>
-            <Row title="Dark" hint="Dot keeps its own light or dark look, apart from the Default themes" right={<Toggle value={theme.dot.dark} onChange={setDotDark} />} />
+            <Row title={t('studio.dark')} hint={t('studio.dotDarkHint')} right={<Toggle value={theme.dot.dark} onChange={setDotDark} />} />
           </View>
         ) : theme.style === 'minimal' ? (
           // Minimal: light or dark, nothing else to pick
           <View style={{ marginTop: 18 }}>
-            <Row title="Dark" hint="Minimal keeps its own light or dark look" right={<Toggle value={theme.minimal?.dark === true} onChange={setMinimalDark} />} />
+            <Row title={t('studio.dark')} hint={t('studio.minimalDarkHint')} right={<Toggle value={theme.minimal?.dark === true} onChange={setMinimalDark} />} />
           </View>
         ) : theme.style === 'material' ? (
           // Material is its own theme too: light or dark, and one colour the whole palette grows from
           <View style={{ marginTop: 18 }}>
-            <Row title="Dark" hint="Material keeps its own light or dark look" right={<Toggle value={theme.material.dark} onChange={(dark) => setMaterial({ dark })} />} />
+            <Row title={t('studio.dark')} hint={t('studio.materialDarkHint')} right={<Toggle value={theme.material.dark} onChange={(dark) => setMaterial({ dark })} />} />
             <Text style={[styles.section, { color: text, marginTop: 28 }]}>{t('studio.accent')}</Text>
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12, marginTop: 10 }}>
               {ACCENT_IDS.map((id) => (

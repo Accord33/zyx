@@ -20,6 +20,8 @@ function face(style: TextProps['style'], children?: unknown): TextStyle | null {
   if (f.fontFamily) return null;
   // a lone symbol (▶ ••• ✓): the custom faces have no such glyph and iOS would swap in the colour emoji
   if (typeof children === 'string' && !/[0-9A-Za-z\u00C0-\u1EF9]/.test(children)) return null;
+  // Japanese has no glyphs in the custom faces: the phone's own font, which keeps the weight asked for
+  if (typeof children === 'string' && /[\u3040-\u30FF\u3400-\u9FFF]/.test(children)) return null;
   const w = f.fontWeight === 'bold' ? 700 : f.fontWeight === 'normal' || f.fontWeight == null ? 400 : Number(f.fontWeight) || 400;
   if (id === 'dot') {
     const size = (f.fontSize ?? 14) * DOT_SCALE;

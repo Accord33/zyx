@@ -157,9 +157,16 @@ export function sampleReposts(): Post[] {
 }
 
 // "5 phút", "3 giờ", "2 ngày", rồi tới ngày/tháng
-export function timeAgo(at: number, lang: 'vi' | 'en'): string {
+export function timeAgo(at: number, lang: 'vi' | 'en' | 'ja'): string {
   const s = Math.max(0, (Date.now() - at) / 1000);
   const vi = lang === 'vi';
+  if (lang === 'ja') {
+    if (s < 60) return 'たった今';
+    if (s < 3600) return `${Math.floor(s / 60)}分前`;
+    if (s < 86400) return `${Math.floor(s / 3600)}時間前`;
+    if (s < 7 * 86400) return `${Math.floor(s / 86400)}日前`;
+    return `${new Date(at).getMonth() + 1}/${new Date(at).getDate()}`;
+  }
   if (s < 60) return vi ? 'Vừa xong' : 'now';
   if (s < 3600) return `${Math.floor(s / 60)}${vi ? ' phút' : 'm'}`;
   if (s < 86400) return `${Math.floor(s / 3600)}${vi ? ' giờ' : 'h'}`;

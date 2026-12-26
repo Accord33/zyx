@@ -1,13 +1,13 @@
 // First-run flow (11/12, Tyson approved the mocks): Welcome → Language → Sign in → Country → Age group → Occupation.
 // This file holds the shared pieces (top bar, the black button, option rows) and every step except sign-in, which
 // stays in AuthScreen. Since 16/12 they are drawn in the Dot style (light or dark with the phone), whatever the app's
-// theme: buttons raised, fields and choices in wells, the chosen one a raised block with a red dot. Welcome and Language
-// are always in English (the language is not chosen yet).
+// theme: buttons raised, fields and choices in wells, the chosen one a raised block with a red dot. Welcome
+// is in Japanese on a Japanese phone, else in English; Language follows the choice being made.
 //
 // Welcome → Language (the one authored transition): the speech bubble tucks into Alex, Alex hops, winks and drops
 // into the button, the button gulps, the headline fades. Everything runs on the UI thread. Reduce Motion: a plain fade.
 import React, { useEffect, useMemo, useState } from 'react';
-import { FlatList, Pressable, StyleSheet, View } from 'react-native';
+import { FlatList, NativeModules, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from '../../components/vibrate';
 import Animated, { Easing, FadeIn, FadeInDown, FadeInLeft, FadeInRight, FadeOut, useAnimatedStyle, useReducedMotion, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
@@ -15,8 +15,8 @@ import { AlexPixel } from '../../components/AlexFlat';
 import { Text, TextInput } from '../../components/T';
 import { useTheme } from '../../theme/ThemeProvider';
 import { deviceCountry } from '../../theme/deviceRegion';
-import { useT, type Language, type StringKey } from '../../i18n';
-import { COUNTRIES, countryName, getCountry } from '../../data/country';
+import { makeT, useT, type Language, type StringKey } from '../../i18n';
+import { COUNTRIES, countryLabel, getCountry } from '../../data/country';
 import { AGE_GROUPS, OCCUPATIONS, saveAbout, type AgeGroup, type Occupation } from '../../data/about';
 import { DotChoice, DotTitle, DotTray, dotText, EASE_OUT, useDot } from './kit';
 import { useWelcomeScale, WelcomeFrame } from './Onboarding';
@@ -72,6 +72,7 @@ export function WelcomeStep({ onNext }: { onNext: () => void }) {
   const reduced = useReducedMotion();
   const d = useDot();
   const BALL = Math.round(170 * scale);
+  const t = useMemo(() => makeT(deviceLanguage()), []);
   const [going, setGoing] = useState(false);
   // pixel Alex blinks (his eyes go flat for a moment) every few seconds, and winks once on his way down
   const [shut, setShut] = useState(false);
@@ -127,9 +128,9 @@ export function WelcomeStep({ onNext }: { onNext: () => void }) {
           <Text allowFontScaling={false} style={[dotText(68 * scale, true), { color: d.ink, includeFontPadding: false, lineHeight: 80 * scale }]}>ZYX</Text>
           <View style={[styles.stickerDot, { backgroundColor: d.red }]} />
         </View>
-        <Text allowFontScaling={false} style={[dotText(34 * scale, true), { color: d.ink, textAlign: 'center', lineHeight: 38 * scale, marginTop: 22, letterSpacing: 2 }]}>
-          {'YOUR MUSIC\n'}
-          <Text style={{ color: d.t2 }}>YOUR WAY</Text>
+        <Text allowFontScaling={false} style={[dotText(34 * scale, true), { color: d.ink, textAlign: 'center', lineHeight: (deviceLanguage() === 'ja' ? 46 : 38) * scale, marginTop: 22, letterSpacing: 2 }]}>
+          {`${t('flow.welcome.line1')}\n`}
+          <Text style={{ color: d.t2 }}>{t('flow.welcome.line2')}</Text>
         </Text>
       </Animated.View>
 
@@ -138,7 +139,7 @@ export function WelcomeStep({ onNext }: { onNext: () => void }) {
         <Animated.View style={[{ alignItems: 'center' }, hopStyle]}>
           <Animated.View style={[{ marginBottom: 14 }, bubStyle]}>
             <View style={[styles.bubble, d.up]}>
-              <Text style={[dotText(15, true), { color: d.ink }]}>Make it yours.</Text>
+              <Text style={[dotText(15, true), { color: d.ink }]}>{t('flow.welcome.bubble')}</Text>
             </View>
           </Animated.View>
           <AlexPixel size={BALL} mood={shut ? 'blink' : 'open'} dark={d.dark} />
@@ -146,19 +147,22 @@ export function WelcomeStep({ onNext }: { onNext: () => void }) {
       </View>
 
       <Animated.View style={ctaStyle}>
-        <Pressable onPress={go} accessibilityRole="button" accessibilityLabel="Get started" style={({ pressed }) => [styles.cta, { backgroundColor: d.ink, transform: [{ scale: pressed && !going ? 0.97 : 1 }] }]}>
-          <Animated.Text style={[dotText(18, true), { color: d.bg }, labelStyle]}>Get started</Animated.Text>
+        <Pressable onPress={go} accessibilityRole="button" accessibilityLabel={t('flow.welcome.go')} style={({ pressed }) => [styles.cta, { backgroundColor: d.ink, transform: [{ scale: pressed && !going ? 0.97 : 1 }] }]}>
+          <Animated.Text style={[dotText(18, true), { color: d.bg }, labelStyle]}>{t('flow.welcome.go')}</Animated.Text>
         </Pressable>
       </Animated.View>
     </WelcomeFrame>
   );
 }
 
-// ---- Language (always in English: nothing is chosen yet) --------------------------------------------------------
+// ---- Language (Welcome speaks the phone's language when that is Japanese, else English) --------------------------------------------------------
 
 const deviceLanguage = (): Language => {
   try {
-    return /^vi\b/i.test(Intl.DateTimeFormat().resolvedOptions().locale) ? 'vi' : 'en';
+    // iOS lists the phone's languages in order; Intl only gives the ones the app is built with
+    const first = Platform.OS === 'ios' ? NativeModules.SettingsManager?.settings?.AppleLanguages?.[0] : undefined;
+    const loc = String(first ?? Intl.DateTimeFormat().resolvedOptions().locale);
+    return /^vi\b/i.test(loc) ? 'vi' : /^ja\b/i.test(loc) ? 'ja' : 'en';
   } catch {
     return 'en';
   }
@@ -169,6 +173,7 @@ export function LanguageStep({ onNext, first }: { onNext: () => void; first?: bo
   const scale = useWelcomeScale();
   const reduced = useReducedMotion();
   const phone = useMemo(deviceLanguage, []);
+  const t = useT();
   const d = useDot();
   const [lang, setLang] = useState<Language>(first ? phone : theme.language);
   // the app speaks the chosen language from this tap on
@@ -178,20 +183,21 @@ export function LanguageStep({ onNext, first }: { onNext: () => void; first?: bo
   const opts: { id: Language; title: string; sub: string }[] = [
     { id: 'vi', title: 'Tiếng Việt', sub: 'Vietnamese' },
     { id: 'en', title: 'English', sub: 'English' },
+    { id: 'ja', title: '日本語', sub: 'Japanese' },
   ];
   return (
     <WelcomeFrame>
       <Animated.View entering={reduced ? FadeIn.duration(150) : FadeInDown.duration(360).easing(EASE_OUT)} style={{ flex: 1 }}>
         <FlowTop at={0} />
-        <DotTitle size={46 * scale}>{'Pick your\nlanguage'}</DotTitle>
-        <Text style={[styles.sub, dotText(14), { color: d.t2 }]}>You can change it later in Settings.</Text>
+        <DotTitle size={46 * scale}>{t('flow.lang.title')}</DotTitle>
+        <Text style={[styles.sub, dotText(14), { color: d.t2 }]}>{t('flow.lang.sub')}</Text>
         <DotTray>
           {opts.map((o) => (
-            <DotChoice key={o.id} lead={o.id.toUpperCase()} title={o.title} sub={o.id === phone ? `${o.sub} · matches your phone` : o.sub} on={lang === o.id} onPress={() => setLang(o.id)} />
+            <DotChoice key={o.id} lead={o.id.toUpperCase()} title={o.title} sub={o.id === phone ? `${o.sub} · ${t('flow.lang.match')}` : o.sub} on={lang === o.id} onPress={() => setLang(o.id)} />
           ))}
         </DotTray>
       </Animated.View>
-      <Cta label="Continue" onPress={onNext} />
+      <Cta label={t('auth.continue')} onPress={onNext} />
     </WelcomeFrame>
   );
 }
@@ -229,8 +235,8 @@ export function AboutFlow({ onDone, base = 2, preview }: { onDone: () => void; b
 
   const list = useMemo(() => {
     const k = fold(q.trim());
-    return k ? COUNTRIES.filter((c) => fold(c.name).includes(k) || c.code.toLowerCase() === k) : COUNTRIES;
-  }, [q]);
+    return k ? COUNTRIES.filter((c) => fold(c.name).includes(k) || fold(countryLabel(c.code, theme.language)).includes(k) || c.code.toLowerCase() === k) : COUNTRIES;
+  }, [q, theme.language]);
 
   const enter = reduced ? FadeIn.duration(150) : (back ? FadeInLeft : FadeInRight).duration(300).easing(EASE_OUT);
   const exit = reduced ? undefined : FadeOut.duration(140);
@@ -253,9 +259,9 @@ export function AboutFlow({ onDone, base = 2, preview }: { onDone: () => void; b
           </View>
           {!q && (
             <>
-              <Text style={[styles.sectText, dotText(12), { color: d.t2 }]}>{(country === phone ? t('flow.country.detected') : countryName(country)).toUpperCase()}</Text>
+              <Text style={[styles.sectText, dotText(12), { color: d.t2 }]}>{(country === phone ? t('flow.country.detected') : countryLabel(country, theme.language)).toUpperCase()}</Text>
               <DotTray>
-                <DotChoice lead={country} title={countryName(country)} on onPress={() => {}} />
+                <DotChoice lead={country} title={countryLabel(country, theme.language)} on onPress={() => {}} />
               </DotTray>
             </>
           )}
@@ -285,7 +291,7 @@ export function AboutFlow({ onDone, base = 2, preview }: { onDone: () => void; b
                     style={[styles.row, on && d.up]}
                   >
                     <Text style={[dotText(14), { color: d.t2, width: 26 }]}>{item.code}</Text>
-                    <Text numberOfLines={1} style={[dotText(15, true), { color: d.ink, flex: 1 }]}>{item.name}</Text>
+                    <Text numberOfLines={1} style={[dotText(15, true), { color: d.ink, flex: 1 }]}>{countryLabel(item.code, theme.language)}</Text>
                     {on && <View style={[styles.red, { backgroundColor: d.red }]} />}
                   </Pressable>
                 );

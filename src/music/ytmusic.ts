@@ -1,3 +1,4 @@
+import { contentLang } from '../i18n/contentLang';
 import './polyfills';
 import { Innertube, Platform } from 'youtubei.js';
 import { log as note } from '../data/applog';
@@ -43,13 +44,15 @@ const timedFetch = ((input: RequestInfo | URL, init?: RequestInit) => {
 }) as typeof fetch;
 
 let browsePromise: Promise<Innertube> | null = null;
+let browseLang: string | undefined; // the language browsePromise was made in
 let sessionPromise: Promise<Innertube> | null = null;
 
 export function getBrowseSession(): Promise<Innertube> {
-  if (!browsePromise) {
+  if (!browsePromise || browseLang !== contentLang()) {
+    browseLang = contentLang();
     // A time limit (23/12): on a network that swallows the request this never ended, and everything that waits for the
     // session (search, Home, albums) stayed empty until the app was closed
-    const mine: Promise<Innertube> = withTimeout(Innertube.create({ retrieve_player: false, fetch: timedFetch }), 12000, 'browse session').catch((e) => {
+    const mine: Promise<Innertube> = withTimeout(Innertube.create({ retrieve_player: false, lang: browseLang, fetch: timedFetch }), 12000, 'browse session').catch((e) => {
       if (browsePromise === mine) browsePromise = null; // cho phép thử lại
       throw e;
     });
@@ -76,11 +79,12 @@ async function browse<T>(what: string, ms: number, run: (yt: Innertube) => Promi
 
 // A browsing session placed in a country (ISO code). The plain one takes its region from the network, so a listener in
 // Vietnam who picked United States still got Vietnamese results. Only the last country is kept
-let placed: { country: string; session: Promise<Innertube> } | null = null;
+let placed: { country: string; lang?: string; session: Promise<Innertube> } | null = null;
 function getBrowseSessionIn(country: string): Promise<Innertube> {
   if (!country) return getBrowseSession();
-  if (placed?.country !== country) {
-    const mine = { country, session: Innertube.create({ retrieve_player: false, location: country, fetch: timedFetch }) };
+  if (placed?.country !== country || placed.lang !== contentLang()) {
+    const lang = contentLang();
+    const mine = { country, lang, session: Innertube.create({ retrieve_player: false, lang, location: country, fetch: timedFetch }) };
     placed = mine;
     mine.session.catch(() => {
       if (placed === mine) placed = null; // the next search tries again
@@ -135,11 +139,26 @@ export async function warmSessionIfReady(): Promise<'ready' | 'cached' | 'downlo
   return how;
 }
 
-export async function searchSongs(query: string, log?: Log): Promise<Song[]> {
-  const yt = await getBrowseSession();
+// A session that always answers in English, for matching against Spotify's English names
+let englishPromise: Promise<Innertube> | null = null;
+function getEnglishSession(): Promise<Innertube> {
+  if (!contentLang()) return getBrowseSession();
+  if (!englishPromise) {
+    const mine = withTimeout(Innertube.create({ retrieve_player: false, fetch: timedFetch }), 12000, 'english session').catch((e) => {
+      if (englishPromise === mine) englishPromise = null;
+      throw e;
+    });
+    englishPromise = mine;
+  }
+  return englishPromise;
+}
+
+export async function searchSongs(query: string, log?: Log, english = false): Promise<Song[]> {
+  const yt = await (english ? getEnglishSession() : getBrowseSession());
   const t0 = Date.now();
   const res = await yt.music.search(query, { type: 'song' });
-  const items = res.songs?.contents ?? [];
+  // res.songs finds its shelf by the English title "Songs"; in Japanese read every song row instead
+  const items: any[] = res.songs?.contents ?? ((res.contents ?? []) as any[]).filter((s) => s?.type === 'MusicShelf').flatMap((s) => s.contents ?? []).filter((n) => n?.item_type === 'song');
   log?.(`Tìm "${query}": ${items.length} kết quả (${Date.now() - t0} ms)`);
 
   const songs: Song[] = [];
@@ -148,7 +167,7 @@ export async function searchSongs(query: string, log?: Log): Promise<Song[]> {
     songs.push({
       id: it.id,
       title: it.title ?? '—',
-      artist: it.artists?.map((a) => a.name).join(', ') ?? it.author?.name ?? '',
+      artist: it.artists?.map((a: { name: string }) => a.name).join(', ') ?? it.author?.name ?? '',
       album: it.album?.name,
       duration: it.duration?.seconds,
       thumb: it.thumbnails?.[it.thumbnails.length - 1]?.url,

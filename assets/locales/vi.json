@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "ZYX cần dùng camera để quét mã QR kết bạn và chụp ảnh cho profile.",
+    "NSPhotoLibraryUsageDescription": "ZYX cần truy cập ảnh để bạn chọn ảnh đại diện và ảnh bìa cho profile."
+  }
+}

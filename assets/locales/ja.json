@@ -1,0 +1,6 @@
+{
+  "ios": {
+    "NSCameraUsageDescription": "友達のQRコードの読み取りと、プロフィール写真の撮影にカメラを使います。",
+    "NSPhotoLibraryUsageDescription": "プロフィール写真とカバー画像を選ぶために写真を使います。"
+  }
+}
